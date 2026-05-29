@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0a0e27">
+<title>Ciclo · Calculadora de Sueño</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-0:#070a1f;
+    --bg-1:#121536;
+    --bg-2:#2a1b4d;
+    --ink:#eceaf6;
+    --ink-soft:#a59fc4;
+    --ink-faint:#6f6a93;
+    --glass:rgba(255,255,255,.055);
+    --glass-line:rgba(255,255,255,.10);
+    --wake:#ffd089;      /* amanecer */
+    --wake-soft:#ffb347;
+    --sleep:#b9a9f0;     /* luna */
+    --sleep-soft:#8e7ce0;
+    --good:#7ee0c0;
+    --ok:#ffd089;
+    --min:#ff9b8a;
+    --radius:22px;
+    --shadow:0 18px 50px -18px rgba(0,0,0,.7);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'Quicksand',sans-serif;
+    color:var(--ink);
+    min-height:100vh;
+    background:
+      radial-gradient(1100px 700px at 80% -10%, rgba(185,169,240,.20), transparent 60%),
+      radial-gradient(900px 600px at -10% 110%, rgba(255,179,71,.10), transparent 55%),
+      linear-gradient(165deg, var(--bg-0) 0%, var(--bg-1) 48%, var(--bg-2) 100%);
+    background-attachment:fixed;
+    overflow-x:hidden;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  /* estrellas */
+  .stars{position:fixed;inset:0;pointer-events:none;z-index:0;}
+  .star{position:absolute;background:#fff;border-radius:50%;opacity:.0;animation:tw 4s ease-in-out infinite;}
+  @keyframes tw{0%,100%{opacity:.12;}50%{opacity:.7;}}
+  .moon{
+    position:fixed;top:-60px;right:-40px;width:200px;height:200px;border-radius:50%;
+    background:radial-gradient(circle at 35% 35%, #fff8e9, #ffe9c2 45%, #f3d39a 70%, #d9b878 100%);
+    box-shadow:0 0 90px 30px rgba(255,224,170,.18);
+    opacity:.85;z-index:0;
+  }
+  .wrap{position:relative;z-index:1;max-width:520px;margin:0 auto;padding:30px 20px 60px;}
+  header{margin:14px 4px 26px;}
+  .kicker{font-size:.72rem;letter-spacing:.32em;text-transform:uppercase;color:var(--sleep);font-weight:600;}
+  h1{font-family:'Fraunces',serif;font-weight:500;font-size:2.4rem;line-height:1.05;margin:.18em 0 .15em;letter-spacing:-.01em;}
+  h1 em{font-style:italic;color:var(--wake);}
+  .sub{color:var(--ink-soft);font-size:.95rem;max-width:34ch;line-height:1.45;}
+
+  /* segmented */
+  .seg{display:flex;background:var(--glass);border:1px solid var(--glass-line);border-radius:16px;padding:5px;gap:5px;margin-bottom:22px;backdrop-filter:blur(12px);}
+  .seg button{flex:1;border:0;background:transparent;color:var(--ink-soft);font-family:'Quicksand';font-weight:600;font-size:.9rem;padding:13px 8px;border-radius:11px;cursor:pointer;transition:.25s;line-height:1.2;}
+  .seg button.on{background:linear-gradient(135deg,rgba(185,169,240,.28),rgba(255,208,137,.18));color:var(--ink);box-shadow:0 4px 16px -6px rgba(0,0,0,.5);}
+
+  .card{background:var(--glass);border:1px solid var(--glass-line);border-radius:var(--radius);padding:22px;backdrop-filter:blur(14px);box-shadow:var(--shadow);margin-bottom:18px;}
+  .label{font-size:.8rem;color:var(--ink-soft);font-weight:600;letter-spacing:.02em;margin-bottom:12px;display:block;}
+
+  .timerow{display:flex;gap:10px;align-items:stretch;}
+  input[type="time"]{
+    flex:1;font-family:'Fraunces',serif;font-size:1.9rem;font-weight:500;text-align:center;
+    color:var(--ink);background:rgba(0,0,0,.22);border:1px solid var(--glass-line);
+    border-radius:14px;padding:14px 8px;outline:none;appearance:none;
+  }
+  input[type="time"]::-webkit-calendar-picker-indicator{filter:invert(.7);opacity:.6;}
+  .now{flex:0 0 auto;border:1px solid var(--glass-line);background:rgba(255,208,137,.10);color:var(--wake);
+    font-family:'Quicksand';font-weight:700;font-size:.85rem;border-radius:14px;padding:0 18px;cursor:pointer;transition:.2s;}
+  .now:active{transform:scale(.96);}
+
+  .latency{display:flex;gap:8px;margin-top:16px;}
+  .latency .chip{flex:1;text-align:center;border:1px solid var(--glass-line);background:rgba(0,0,0,.18);color:var(--ink-soft);
+    border-radius:11px;padding:9px 4px;font-size:.78rem;font-weight:600;cursor:pointer;transition:.2s;}
+  .latency .chip span{display:block;font-size:.66rem;color:var(--ink-faint);font-weight:500;margin-top:2px;}
+  .latency .chip.on{background:rgba(185,169,240,.18);color:var(--ink);border-color:rgba(185,169,240,.4);}
+
+  .go{width:100%;margin-top:18px;border:0;border-radius:16px;padding:17px;cursor:pointer;
+    font-family:'Quicksand';font-weight:700;font-size:1rem;letter-spacing:.01em;color:#1a1430;
+    background:linear-gradient(135deg,var(--wake),var(--wake-soft));box-shadow:0 12px 30px -10px rgba(255,179,71,.5);transition:.2s;}
+  .go:active{transform:translateY(1px) scale(.99);}
+
+  .results{margin-top:6px;}
+  .res-title{font-family:'Fraunces',serif;font-size:1.05rem;color:var(--ink);margin:8px 4px 16px;font-weight:500;}
+  .res-title b{color:var(--wake);font-weight:600;}
+
+  .opt{display:flex;align-items:center;gap:16px;background:var(--glass);border:1px solid var(--glass-line);
+    border-radius:18px;padding:16px 18px;margin-bottom:11px;backdrop-filter:blur(10px);
+    opacity:0;transform:translateY(14px);animation:rise .5s forwards;}
+  @keyframes rise{to{opacity:1;transform:none;}}
+  .opt .time{font-family:'Fraunces',serif;font-size:1.7rem;font-weight:500;min-width:118px;letter-spacing:-.01em;}
+  .opt .meta{flex:1;}
+  .opt .meta .dur{font-weight:700;font-size:.95rem;}
+  .opt .meta .cyc{font-size:.78rem;color:var(--ink-soft);margin-top:2px;}
+  .badge{font-size:.66rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;padding:5px 10px;border-radius:999px;white-space:nowrap;}
+  .b-good{background:rgba(126,224,192,.16);color:var(--good);}
+  .b-ok{background:rgba(255,208,137,.16);color:var(--ok);}
+  .b-min{background:rgba(255,155,138,.16);color:var(--min);}
+
+  .featured{border-color:rgba(126,224,192,.45);box-shadow:0 0 0 1px rgba(126,224,192,.25),0 14px 40px -16px rgba(0,0,0,.7);}
+  .featured .time{color:var(--good);}
+
+  details{margin-top:8px;background:var(--glass);border:1px solid var(--glass-line);border-radius:var(--radius);backdrop-filter:blur(10px);overflow:hidden;}
+  summary{cursor:pointer;padding:18px 22px;font-weight:700;font-size:.92rem;list-style:none;display:flex;justify-content:space-between;align-items:center;color:var(--ink);}
+  summary::-webkit-details-marker{display:none;}
+  summary::after{content:"+";color:var(--sleep);font-size:1.4rem;font-weight:400;transition:.2s;}
+  details[open] summary::after{transform:rotate(45deg);}
+  .info{padding:0 22px 20px;color:var(--ink-soft);font-size:.88rem;line-height:1.6;}
+  .info p{margin:0 0 10px;}
+  .info b{color:var(--ink);font-weight:600;}
+  .info .num{color:var(--wake);font-family:'Fraunces',serif;font-weight:600;}
+
+  /* tabla de edades */
+  .agetbl{width:100%;border-collapse:collapse;margin-top:2px;}
+  .agetbl td{padding:11px 4px;border-bottom:1px solid rgba(255,255,255,.06);font-size:.88rem;color:var(--ink-soft);}
+  .agetbl tr:last-child td{border-bottom:0;}
+  .agetbl td:last-child{text-align:right;font-family:'Fraunces',serif;font-weight:600;color:var(--ink);white-space:nowrap;}
+  .agetbl tr.hl td{color:var(--ink);}
+  .agetbl tr.hl td:last-child{color:var(--wake);}
+  .agetbl tr.hl{background:linear-gradient(90deg,rgba(255,208,137,.10),transparent);}
+  .agenote{margin-top:14px;font-size:.78rem;color:var(--ink-faint);line-height:1.5;}
+  .youtag{display:inline-block;font-size:.6rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#1a1430;background:var(--wake);border-radius:999px;padding:2px 8px;margin-left:8px;vertical-align:middle;}
+
+  /* lista de consejos */
+  .tips{list-style:none;margin:0;padding:0;}
+  .tips li{display:flex;gap:14px;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.06);align-items:flex-start;}
+  .tips li:last-child{border-bottom:0;}
+  .tips .ic{flex:0 0 38px;height:38px;border-radius:11px;display:grid;place-items:center;font-size:1.1rem;background:rgba(185,169,240,.14);}
+  .tips .tx{flex:1;font-size:.88rem;line-height:1.45;color:var(--ink-soft);}
+  .tips .tx b{color:var(--ink);font-weight:600;display:block;margin-bottom:1px;}
+
+  /* fases del sueño */
+  .phase{display:flex;gap:13px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.06);align-items:flex-start;}
+  .phase:last-child{border-bottom:0;}
+  .phase .dot{width:13px;height:13px;border-radius:50%;margin-top:4px;flex:0 0 auto;box-shadow:0 0 10px -2px currentColor;}
+  .phase .pt{flex:1;font-size:.87rem;line-height:1.45;color:var(--ink-soft);}
+  .phase .pt b{color:var(--ink);font-weight:600;}
+  .phase .pt .tag{font-size:.7rem;color:var(--ink-faint);font-weight:500;}
+
+  /* hipnograma */
+  .hypno-wrap{margin:18px 0 6px;background:rgba(0,0,0,.18);border:1px solid rgba(255,255,255,.06);border-radius:14px;padding:12px 8px 6px;}
+  .hypno-wrap svg{width:100%;height:auto;display:block;}
+  .hcap{font-size:.78rem;color:var(--ink-faint);line-height:1.5;margin-top:8px;padding:0 4px;}
+  .hleg{display:flex;gap:14px;justify-content:center;margin-top:6px;font-size:.7rem;color:var(--ink-soft);}
+  .hleg span{display:inline-flex;align-items:center;gap:5px;}
+  .hleg i{width:14px;height:3px;border-radius:2px;display:inline-block;}
+
+  footer{text-align:center;color:var(--ink-faint);font-size:.72rem;line-height:1.6;margin-top:26px;padding:0 16px;}
+</style>
+</head>
+<body>
+<div class="stars" id="stars"></div>
+<div class="moon"></div>
+
+<div class="wrap">
+  <header>
+    <div class="kicker">Descanso Inteligente</div>
+    <h1>Ciclo <em>del Sueño</em></h1>
+    <p class="sub">Despierta entre ciclos, nunca a la mitad de uno. Así te levantas relajado y no alterado.</p>
+  </header>
+
+  <div class="seg">
+    <button id="mWake" class="on" onclick="setMode('wake')">Sé cuándo me<br>acuesto</button>
+    <button id="mBed" onclick="setMode('bed')">Sé cuándo debo<br>despertar</button>
+  </div>
+
+  <div class="card">
+    <span class="label" id="inputLabel">¿A qué hora te acuestas?</span>
+    <div class="timerow">
+      <input type="time" id="timeIn">
+      <button class="now" onclick="setNow()">Ahora</button>
+    </div>
+
+    <span class="label" style="margin-top:18px;">¿Cuánto tardas en dormirte?</span>
+    <div class="latency">
+      <div class="chip" data-lat="0" onclick="setLat(0)">0 min<span>al instante</span></div>
+      <div class="chip on" data-lat="15" onclick="setLat(15)">15 min<span>promedio</span></div>
+      <div class="chip" data-lat="30" onclick="setLat(30)">30 min<span>me cuesta</span></div>
+    </div>
+
+    <button class="go" id="goBtn" onclick="calc()">Calcular</button>
+  </div>
+
+  <div class="results" id="results"></div>
+
+  <details>
+    <summary>Las fases del sueño explicadas</summary>
+    <div class="info">
+      <p>Cada ciclo de ~<span class="num">90 min</span> atraviesa cuatro fases. No dormimos "igual" toda la noche: vamos subiendo y bajando entre el sueño ligero, el profundo y el de los sueños.</p>
+
+      <div class="phase">
+        <div class="dot" style="color:#d9cffb;background:#d9cffb;"></div>
+        <div class="pt"><b>N1 · Adormecimiento</b> <span class="tag">(1–5 min)</span><br>La transición entre estar despierto y dormido. Los músculos se aflojan y es muy fácil despertarte; a veces sientes esa sacudida de "caída".</div>
+      </div>
+      <div class="phase">
+        <div class="dot" style="color:#b9a9f0;background:#b9a9f0;"></div>
+        <div class="pt"><b>N2 · Sueño ligero</b> <span class="tag">(~50% de la noche)</span><br>Baja el ritmo cardíaco y la temperatura corporal. El cerebro consolida recuerdos y aprendizajes. Es la fase más extensa.</div>
+      </div>
+      <div class="phase">
+        <div class="dot" style="color:#7c6ad0;background:#7c6ad0;"></div>
+        <div class="pt"><b>N3 · Sueño profundo</b> <span class="tag">(ondas lentas)</span><br>El descanso más reparador para el cuerpo: repara tejidos, fortalece el sistema inmune y libera hormona de crecimiento. Cuesta mucho despertar aquí — y si lo haces, te sientes aturdido.</div>
+      </div>
+      <div class="phase">
+        <div class="dot" style="color:var(--wake);background:var(--wake);"></div>
+        <div class="pt"><b>REM · Sueño de los sueños</b> <span class="tag">(movimiento ocular rápido)</span><br>El cerebro se activa casi como despierto y aparecen los sueños vívidos. Clave para la memoria, la creatividad y procesar las emociones.</div>
+      </div>
+
+      <div class="hypno-wrap">
+        <svg id="hypno" viewBox="0 0 340 150" xmlns="http://www.w3.org/2000/svg" aria-label="Hipnograma de una noche típica"></svg>
+        <div class="hleg">
+          <span><i style="background:var(--sleep)"></i>Sueño</span>
+          <span><i style="background:var(--wake)"></i>REM</span>
+        </div>
+      </div>
+      <p class="hcap"><b style="color:var(--ink);font-weight:600;">Una noche típica:</b> el sueño profundo (N3) se concentra al inicio, cuando más lo necesita el cuerpo. Hacia la madrugada casi desaparece y los tramos de REM se hacen cada vez más largos. Por eso despertar de golpe en la primera mitad de la noche cuesta tanto.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>¿Cuántas horas necesitas dormir?</summary>
+    <div class="info">
+      <p style="margin-bottom:14px;">Las necesidades de sueño cambian con la edad. Estos son los rangos recomendados (National Sleep Foundation):</p>
+      <table class="agetbl">
+        <tr><td>Recién nacidos · 0–3 meses</td><td>14–17 h</td></tr>
+        <tr><td>Bebés · 4–11 meses</td><td>12–15 h</td></tr>
+        <tr><td>Niños pequeños · 1–2 años</td><td>11–14 h</td></tr>
+        <tr><td>Preescolares · 3–5 años</td><td>10–13 h</td></tr>
+        <tr><td>Edad escolar · 6–13 años</td><td>9–11 h</td></tr>
+        <tr><td>Adolescentes · 14–17 años</td><td>8–10 h</td></tr>
+        <tr><td>Adultos jóvenes · 18–25 años</td><td>7–9 h</td></tr>
+        <tr class="hl"><td>Adultos · 26–64 años <span class="youtag">tú</span></td><td>7–9 h</td></tr>
+        <tr><td>Adultos mayores · 65+ años</td><td>7–8 h</td></tr>
+      </table>
+      <p class="agenote">No solo cuenta la cantidad: la <b style="color:var(--ink);font-weight:600;">regularidad</b> (acostarte y levantarte a horas parecidas) y la <b style="color:var(--ink);font-weight:600;">continuidad</b> del sueño pesan tanto como el total de horas.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>Rituales antes de dormir</summary>
+    <div class="info" style="padding-top:4px;">
+      <ul class="tips">
+        <li><div class="ic">📵</div><div class="tx"><b>Apaga pantallas 30–60 min antes</b>La luz azul frena la melatonina, la hormona que da sueño. Cambia el celular por lectura o música suave.</div></li>
+        <li><div class="ic">☕</div><div class="tx"><b>Sin cafeína 6–8 h antes</b>Café, té, gaseosas oscuras y chocolate te mantienen alerta más de lo que crees. Tómalos temprano.</div></li>
+        <li><div class="ic">🍽️</div><div class="tx"><b>Evita comidas pesadas y alcohol</b>Cenar liviano 2–3 h antes. El alcohol da sueño al inicio pero fragmenta el descanso de madrugada.</div></li>
+        <li><div class="ic">🌡️</div><div class="tx"><b>Habitación fresca, oscura y silenciosa</b>Lo ideal entre 18 y 20 °C. La oscuridad total y el silencio profundizan el sueño.</div></li>
+        <li><div class="ic">🕐</div><div class="tx"><b>Mantén un horario fijo</b>Acuéstate y levántate a horas similares, incluso fines de semana. Tu reloj interno te lo agradece.</div></li>
+        <li><div class="ic">🧘</div><div class="tx"><b>Rutina relajante</b>Respiración lenta, estiramientos suaves o una ducha tibia le avisan al cuerpo que es hora de bajar revoluciones.</div></li>
+        <li><div class="ic">☀️</div><div class="tx"><b>Busca luz natural de día</b>Exponerte al sol en la mañana regula tu ciclo y hace que de noche llegue el sueño a tiempo.</div></li>
+        <li><div class="ic">🛏️</div><div class="tx"><b>Si no concilias en ~20 min, levántate</b>No te quedes dando vueltas. Sal de la cama, haz algo tranquilo con poca luz y vuelve cuando sientas sueño.</div></li>
+      </ul>
+    </div>
+  </details>
+
+  <details>
+    <summary>¿Cómo funciona el cálculo?</summary>
+    <div class="info">
+      <p>El sueño avanza en <b>ciclos de ~<span class="num">90 minutos</span></b>. Cada ciclo pasa de sueño ligero → profundo → REM, y termina volviendo al sueño ligero.</p>
+      <p>Despertar al <b>final</b> de un ciclo (en fase ligera) te deja descansado. Despertar a la <b>mitad</b> de uno profundo causa esa sensación pesada y de mal humor (inercia del sueño).</p>
+      <p>La app suma el tiempo que tardas en dormirte y luego busca los puntos donde <b>cierra cada ciclo</b>. Lo ideal son <span class="num">5 o 6 ciclos</span> (7.5 a 9 h).</p>
+      <p style="color:var(--ink-faint);font-size:.82rem;">Es una guía: los ciclos reales varían entre 80 y 110 min por persona. No reemplaza orientación médica si tienes problemas de sueño.</p>
+    </div>
+  </details>
+
+  <footer>
+    Hecho para descansar mejor · ajusta la latencia a tu ritmo<br>y prioriza siempre las opciones marcadas como óptimas.
+  </footer>
+</div>
+
+<script>
+  // ---- estrellas decorativas ----
+  (function(){
+    var s=document.getElementById('stars');
+    for(var i=0;i<46;i++){
+      var d=document.createElement('div');d.className='star';
+      var sz=Math.random()*2+1;
+      d.style.width=sz+'px';d.style.height=sz+'px';
+      d.style.left=Math.random()*100+'%';
+      d.style.top=Math.random()*70+'%';
+      d.style.animationDelay=(Math.random()*4)+'s';
+      s.appendChild(d);
+    }
+  })();
+
+  var CYCLE=90, mode='wake', latency=15;
+
+  function setMode(m){
+    mode=m;
+    document.getElementById('mWake').classList.toggle('on',m==='wake');
+    document.getElementById('mBed').classList.toggle('on',m==='bed');
+    document.getElementById('inputLabel').textContent = (m==='wake')
+      ? '¿A qué hora te acuestas?' : '¿A qué hora debes despertar?';
+    document.getElementById('goBtn').textContent = (m==='wake')
+      ? 'Ver mis horas para despertar' : 'Ver mis horas para acostarme';
+    document.getElementById('results').innerHTML='';
+  }
+
+  function setLat(v){
+    latency=v;
+    document.querySelectorAll('.latency .chip').forEach(function(c){
+      c.classList.toggle('on', parseInt(c.dataset.lat,10)===v);
+    });
+  }
+
+  function setNow(){
+    var n=new Date();
+    document.getElementById('timeIn').value =
+      String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
+  }
+
+  function fmt(totalMin){
+    totalMin=((totalMin%1440)+1440)%1440;
+    var h=Math.floor(totalMin/60), m=totalMin%60;
+    var ampm = h<12 ? 'a.m.' : 'p.m.';
+    var h12 = h%12; if(h12===0) h12=12;
+    return h12+':'+String(m).padStart(2,'0')+' '+ampm;
+  }
+
+  function durTxt(min){
+    var h=Math.floor(min/60), m=min%60;
+    return m===0 ? h+' h' : h+' h '+m+' min';
+  }
+
+  function calc(){
+    var v=document.getElementById('timeIn').value;
+    if(!v){ document.getElementById('timeIn').focus(); return; }
+    var parts=v.split(':');
+    var base=parseInt(parts[0],10)*60+parseInt(parts[1],10);
+
+    // ciclos a mostrar (de mejor a más corto)
+    var cycles=[6,5,4,3];
+    var data=cycles.map(function(n){
+      var sleepMin=n*CYCLE;
+      var t = (mode==='wake')
+        ? base + latency + sleepMin      // acostarse -> despertar
+        : base - latency - sleepMin;     // despertar -> acostarse
+      var quality = n>=5 ? 'good' : (n===4 ? 'ok' : 'min');
+      return {n:n, time:t, sleepMin:sleepMin, quality:quality};
+    });
+
+    var verb = (mode==='wake') ? 'despertar' : 'acostarte';
+    var lead = (mode==='wake')
+      ? 'Si te acuestas a esa hora, <b>despierta</b> a una de estas horas:'
+      : 'Para despertar a esa hora, <b>acuéstate</b> a una de estas horas:';
+
+    var html='<div class="res-title">'+lead+'</div>';
+    var badges={good:['b-good','Óptimo'],ok:['b-ok','Aceptable'],min:['b-min','Mínimo']};
+
+    data.forEach(function(d,i){
+      var b=badges[d.quality];
+      var feat = (d.n===6||d.n===5) ? ' featured' : '';
+      html+=''
+        +'<div class="opt'+feat+'" style="animation-delay:'+(i*0.07)+'s">'
+        +  '<div class="time">'+fmt(d.time)+'</div>'
+        +  '<div class="meta">'
+        +    '<div class="dur">'+durTxt(d.sleepMin)+' de sueño</div>'
+        +    '<div class="cyc">'+d.n+' ciclos completos</div>'
+        +  '</div>'
+        +  '<div class="badge '+b[0]+'">'+b[1]+'</div>'
+        +'</div>';
+    });
+
+    var r=document.getElementById('results');
+    r.innerHTML=html;
+    r.scrollIntoView({behavior:'smooth',block:'start'});
+  }
+
+  // ---- hipnograma ----
+  function buildHypno(){
+    var svg=document.getElementById('hypno');
+    if(!svg) return;
+    var W=340,H=150,PL=44,PR=12,PT=14,PB=24;
+    var plotW=W-PL-PR, plotTop=PT, plotH=H-PT-PB;
+    var lvlY=function(l){return plotTop + l*(plotH/4);}; // 0..4
+    var labels=['Despierto','REM','N1','N2','N3'];
+    // [stage, minutos] — stage: 0 desp,1 REM,2 N1,3 N2,4 N3
+    var seq=[[0,5],[2,5],[3,18],[4,38],[3,14],[1,8],
+             [2,3],[3,22],[4,28],[3,12],[1,18],
+             [3,28],[4,12],[3,18],[1,26],
+             [2,3],[3,30],[1,30],[3,20],[1,34],[0,6]];
+    var stageLvl={0:0,1:1,2:2,3:3,4:4};
+    var T=0,i; for(i=0;i<seq.length;i++) T+=seq[i][1];
+    var xAt=function(m){return PL + (m/T)*plotW;};
+    var ns='http://www.w3.org/2000/svg';
+    var out='';
+
+    // gridlines + labels
+    for(var l=0;l<5;l++){
+      var y=lvlY(l);
+      out+='<line x1="'+PL+'" y1="'+y+'" x2="'+(W-PR)+'" y2="'+y+'" stroke="rgba(255,255,255,.07)" stroke-width="1"/>';
+      out+='<text x="'+(PL-8)+'" y="'+(y+4)+'" text-anchor="end" font-family="Quicksand,sans-serif" font-size="9" fill="'+(l===1?'#ffd089':'#6f6a93')+'">'+labels[l]+'</text>';
+    }
+
+    // construir puntos escalonados
+    var pts=[], m=0;
+    for(i=0;i<seq.length;i++){
+      var s=stageLvl[seq[i][0]], d=seq[i][1];
+      pts.push([xAt(m), lvlY(s)]);
+      m+=d;
+      pts.push([xAt(m), lvlY(s)]);
+    }
+    var dPath='M'+pts[0][0].toFixed(1)+' '+pts[0][1].toFixed(1);
+    for(i=1;i<pts.length;i++) dPath+=' L'+pts[i][0].toFixed(1)+' '+pts[i][1].toFixed(1);
+    out+='<path d="'+dPath+'" fill="none" stroke="#b9a9f0" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" opacity=".9"/>';
+
+    // resaltar tramos REM en dorado
+    m=0;
+    for(i=0;i<seq.length;i++){
+      var d2=seq[i][1];
+      if(seq[i][0]===1){
+        var x1=xAt(m), x2=xAt(m+d2), yr=lvlY(1);
+        out+='<line x1="'+x1.toFixed(1)+'" y1="'+yr+'" x2="'+x2.toFixed(1)+'" y2="'+yr+'" stroke="#ffd089" stroke-width="3.4" stroke-linecap="round"/>';
+      }
+      m+=d2;
+    }
+
+    // eje X: noche -> mañana
+    out+='<text x="'+PL+'" y="'+(H-7)+'" font-family="Quicksand,sans-serif" font-size="9" fill="#6f6a93">Te duermes</text>';
+    out+='<text x="'+(W-PR)+'" y="'+(H-7)+'" text-anchor="end" font-family="Quicksand,sans-serif" font-size="9" fill="#6f6a93">Despiertas</text>';
+
+    svg.innerHTML=out;
+  }
+
+  // estado inicial
+  setMode('wake');
+  setNow();
+  buildHypno();
+</script>
+</body>
+</html>
